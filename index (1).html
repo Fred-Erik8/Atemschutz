@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atemschutzüberwachung</title>
+<meta name="claude:search" content="Digitale Atemschutzüberwachungstafel für die Feuerwehr nach FwDV 7: pro Trupp Funkrufname, Truppführer und Truppmänner mit Anfangsdruck erfassen, Einsatzzeit stoppen und nach jedem Drittel der Einsatzzeit per Ton an die Druckkontrolle erinnert werden; bei hohem Verbrauch wird die Einsatzzeit neu berechnet. Gelbe Tafel mit großen Timern, Plausibilitätsprüfung und protokollierte Druckkorrektur, Rückzugsalarm bei doppeltem Verbrauch bis zum Einsatzziel, zeitgestempelte Meldungen je Trupp, Protokoll zum Kopieren oder als PDF herunterladen. Ähnlich einer analogen Atemschutz-Überwachungstafel.">
+<meta name="theme-color" content="#ffd400">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Atemschutz">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd400,#141414);--panel:light-dark(#fff,#1f1f1f);--ink:light-dark(#111,#f3f3f3);--mute:light-dark(#555,#a9a9a9);--line:light-dark(#111,#3a3a3a);--red:#e4002b;--blue:#0a5bd6;--yel:#ffd400;--ok:#1d8a3a;--lcd:#9fbf3a;--lcdink:#14210a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 16px;max-width:1240px;margin:auto}
+h1{font-size:clamp(24px,5vw,40px);line-height:1.05;margin:0;font-stretch:112%;font-weight:800}
+.clock{font:700 22px/1 ui-monospace,Menlo,Consolas,monospace;background:var(--lcd);color:var(--lcdink);padding:8px 12px;border-radius:6px;border:3px solid #111}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:2px solid #111;background:#fff;color:#111;font-weight:700;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.dark{background:#111;color:#fff}
+button.red{background:var(--red);color:#fff;border-color:var(--red)}
+button.go{background:var(--ok);color:#fff;border-color:var(--ok)}
+button:disabled{opacity:.4;cursor:default}
+main{max-width:1240px;margin:auto;padding:0 16px 24px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.card{background:var(--panel);border:3px solid #111;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px;padding:10px 12px;color:#fff;background:var(--c)}
+.top input{flex:1;background:transparent;border:0;border-bottom:2px solid rgba(255,255,255,.5);color:inherit;font-weight:800;font-size:20px;padding:4px 0}
+.top input::placeholder{color:rgba(255,255,255,.75)}
+.top.lightc{color:#111}.top.lightc input{border-color:rgba(0,0,0,.4)}.top.lightc input::placeholder{color:rgba(0,0,0,.55)}
+.x{min-height:36px;padding:0 10px;background:transparent;border-color:currentColor;color:inherit}
+.time{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px;padding:12px;background:#111;color:var(--lcd)}
+.big{font:700 clamp(44px,12vw,64px)/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:-1px}
+.next{text-align:right;font-size:14px;color:#cfe08a}
+.next b{display:block;font:700 26px/1.1 ui-monospace,Menlo,monospace;color:var(--lcd)}
+.card.due .time{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{background:var(--red);color:#fff}}
+@media(prefers-reduced-motion:reduce){.card.due .time{animation:none;background:var(--red);color:#fff}}
+.due-bar{display:none;padding:10px 12px;background:var(--red);color:#fff;font-weight:800;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.card.due .due-bar{display:flex}
+.due-bar button{background:#fff;border-color:#fff;color:#111}
+.ret-bar{display:none;padding:12px;background:#111;color:#fff;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:4px solid var(--red);border-bottom:4px solid var(--red)}
+.ret-bar strong{font-size:22px;color:var(--yel);display:block;font-stretch:112%}
+.card.retdue .ret-bar{display:flex}.card.retdue{border-color:var(--red);box-shadow:0 0 0 4px var(--red)}
+.ret-bar button{background:var(--yel);border-color:var(--yel);color:#111}
+.card.retdue.retnew .ret-bar{animation:rblink .8s steps(2) infinite}
+@keyframes rblink{50%{background:var(--red)}}
+@media(prefers-reduced-motion:reduce){.card.retdue.retnew .ret-bar{animation:none}}
+.body{padding:12px;display:grid;gap:10px}
+.m{display:grid;grid-template-columns:3.2em minmax(0,1fr) 6.2em 4.4em;gap:6px;align-items:center}
+.m .r{font-weight:800;font-size:14px}
+.m input,.m select,.f input,.f textarea{width:100%;min-height:44px;border:2px solid var(--line);border-radius:8px;background:var(--panel);padding:6px 8px}
+.m .p{font:700 17px ui-monospace,Menlo,monospace;text-align:right}
+.p.low{color:var(--red)}
+.hint{font-size:13px;color:var(--mute)}
+.f{display:grid;gap:4px;font-size:14px;font-weight:700}
+.f textarea{min-height:60px;resize:vertical;font-weight:400}
+.ret{background:light-dark(#fff3b0,#3a3300);border-left:6px solid var(--red);padding:8px 10px;font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts button{flex:1 1 auto}
+.log{border-top:2px solid var(--line);margin:0;padding:8px 12px 12px;list-style:none;font-size:14px;max-height:200px;overflow:auto}
+.log .ed{min-height:36px;min-width:40px;padding:0 8px;font-size:15px}
+.log li{align-items:center;display:grid;grid-template-columns:4.2em 4em minmax(0,1fr) auto;gap:6px;padding:3px 0;border-bottom:1px solid light-dark(#ddd,#333)}
+.log time{font-family:ui-monospace,Menlo,monospace}
+.add{border:3px dashed #111;background:transparent;min-height:120px;font-size:18px;border-radius:14px}
+footer{max-width:1240px;margin:auto;padding:0 16px 16px;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+footer label{display:grid;gap:4px;font-weight:700;font-size:14px}
+footer input{min-height:44px;border:2px solid #111;border-radius:8px;padding:6px 8px;background:var(--panel)}
+.note{max-width:1240px;margin:auto;padding:0 16px 28px;font-size:13px}
+dialog{border:3px solid #111;border-radius:14px;padding:0;max-width:min(520px,94vw);width:100%;background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin:0;padding:12px 16px;background:#111;color:var(--yel);font-size:20px}
+dialog .in{padding:16px;display:grid;gap:12px}
+dialog .row{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:8px;align-items:center}
+dialog input[type=number],dialog select,dialog input[type=text]{min-height:44px;border:2px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--panel);width:100%}
+dialog .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:0 16px 16px}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps button{min-width:44px;padding:0 10px;min-height:40px;font-size:14px}
+pre{white-space:pre-wrap;font-size:13px;background:light-dark(#f2f2f2,#111);padding:10px;border-radius:8px;max-height:50vh;overflow:auto;margin:0}
+.chk{display:flex;gap:10px;align-items:center;font-weight:700}
+.chk input{width:24px;height:24px}
+.fin{grid-column:1/-1;background:#111;color:#fff;border-radius:14px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:18px}
+#unlock{position:fixed;inset:auto 12px 12px 12px;max-width:520px;margin:auto;background:#111;color:#fff;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;z-index:5}
+#unlock button{background:var(--yel);border-color:var(--yel)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Atemschutz&shy;überwachung</h1>
+  <div class="tools">
+    <span class="clock" id="clock">--:--:--</span>
+    <button id="bProt" class="dark">Protokoll</button>
+    <button data-pdf class="red">PDF</button>
+    <button id="bSet">Einstellungen</button>
+    <button id="bNew">Neuer Einsatz</button>
+  </div>
+</header>
+<footer>
+  <label>Einsatzort<input id="ort" type="text" autocomplete="off"></label>
+  <label>Einsatzdatum<input id="datum" type="date"></label>
+  <label>Atemschutzüberwacher / Protokollführer<input id="ueb" type="text" autocomplete="name"></label>
+</footer>
+<main id="board"></main>
+
+<p class="note">Bildschirm während der Überwachung eingeschaltet lassen – im Hintergrund oder bei gesperrtem Display können Töne ausbleiben. Das ersetzt nicht die Sorgfaltspflicht der Atemschutzüberwachung nach FwDV 7.</p>
+<div id="unlock"><span>Ton aktivieren (einmal tippen)</span><button id="bUnlock">Ton an</button></div>
+
+<dialog id="dP"><form method="dialog" id="fP">
+  <h2 id="pT">Druckkontrolle</h2>
+  <div class="in" id="pIn"></div>
+  <p id="pErr" role="alert" style="display:none;margin:0 16px 12px;padding:10px 12px;background:var(--red);color:#fff;border-radius:8px;font-weight:700"></p>
+  <div class="btns"><button value="cancel" formnovalidate>Abbrechen</button><button value="ok" class="dark" id="pOk">Speichern</button></div>
+</form></dialog>
+
+<dialog id="dS"><form method="dialog">
+  <h2>Einstellungen</h2>
+  <div class="in">
+    <div class="row"><label for="sEz">Geplante Einsatzzeit (min)<br><span class="hint">Kontrolle nach je 1/3</span></label><select id="sEz"></select></div>
+    <div class="row"><label for="sRep">Ton wiederholen bis quittiert (Sek.)</label><select id="sRep"><option value="0">nein</option><option>15</option><option>30</option><option>60</option></select></div>
+    <div class="row"><label for="sDef">Standard-Anfangsdruck (bar)</label><select id="sDef"></select></div>
+    <div class="row"><label for="sLow">Warnung Restdruck unter (bar)</label><select id="sLow"></select></div>
+    <label class="chk"><input type="checkbox" id="sSnd"> Erinnerungston</label>
+    <label class="chk"><input type="checkbox" id="sVib"> Vibration (Android)</label>
+    <button type="button" id="sTest">Ton Kontrolle testen</button>
+    <button type="button" id="sTest2">Ton Rückzug testen</button>
+  </div>
+  <div class="btns"><button value="ok" class="dark">Fertig</button></div>
+</form></dialog>
+
+<dialog id="dN"><form method="dialog">
+  <h2 id="nT">Meldung</h2>
+  <div class="in"><span class="hint" id="nTime"></span>
+    <textarea id="nTxt" rows="4" style="width:100%;min-height:110px;border:2px solid var(--line);border-radius:8px;padding:8px;background:var(--panel)" placeholder="z. B. Person gefunden, 2. OG links" aria-label="Meldung"></textarea>
+    <div class="steps" id="nQuick"></div></div>
+  <div class="btns"><button value="cancel" formnovalidate>Abbrechen</button><button value="ok" class="dark">Meldung speichern</button></div>
+</form></dialog>
+
+<dialog id="dC"><form method="dialog">
+  <h2 id="cT">Sicher?</h2>
+  <div class="in"><p id="cM" style="margin:0"></p></div>
+  <div class="btns"><button value="no">Abbrechen</button><button value="yes" class="red" id="cY">Ja</button></div>
+</form></dialog>
+
+<dialog id="dR"><form method="dialog">
+  <h2>Protokoll</h2>
+  <div class="in"><pre id="rTxt"></pre></div>
+  <div class="btns"><button type="button" id="rCopy">Kopieren</button><button type="button" data-pdf class="red">PDF herunterladen</button><button value="ok" class="dark">Schließen</button></div>
+</form></dialog>
+
+<script>
+{
+const KEY='asu-v1';
+const COLORS=[['#e4002b',0],['#0a5bd6',0],['#ffd400',1],['#1d8a3a',0],['#6a2bd1',0],['#111111',0]];
+const DEF_NAMES=['1. Trupp','2. Trupp','Sicherheitstrupp'];
+const PRESS=[];for(let p=270;p<=330;p+=10)PRESS.push(p);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const hms=t=>{const d=new Date(t);return hm(t)+':'+pad(d.getSeconds())};
+const dur=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+':'+pad(m):pad(m))+':'+pad(s%60)};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+let uid=Date.now();
+
+const newTrupp=i=>({id:++uid,name:DEF_NAMES[i]||(i+1)+'. Trupp',auftrag:'',color:i%COLORS.length,
+  members:[{role:'TF',name:'',start:S.settings.def},{role:'TM',name:'',start:S.settings.def}],
+  startedAt:null,endedAt:null,nextAt:null,due:false,lastBeep:0,log:[]});
+const fresh=()=>({settings:S?S.settings:{ez:30,rep:30,def:300,low:100,snd:true,vib:true},ort:'',datum:today(),ueb:'',trupps:[]});
+
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.trupps){S=fresh();S.trupps=[0,1,2].map(newTrupp)}
+if(!S.settings.ez)S.settings.ez=30;delete S.settings.interval;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ---------- Ton ---------- */
+let ac=null;
+const unlock=()=>{try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+  const o=ac.createOscillator(),g=ac.createGain();g.gain.value=0.0001;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.05)}catch(e){}
+  $('#unlock').style.display='none'};
+const beep=()=>{
+  if(S.settings.vib&&navigator.vibrate)try{navigator.vibrate([400,150,400,150,400])}catch(e){}
+  if(!S.settings.snd||!ac)return;
+  try{if(ac.state==='suspended')ac.resume();
+    const t0=ac.currentTime;
+    for(let i=0;i<3;i++){const o=ac.createOscillator(),g=ac.createGain();o.type='square';
+      o.frequency.setValueAtTime(1046,t0+i*.45);o.frequency.setValueAtTime(784,t0+i*.45+.2);
+      g.gain.setValueAtTime(0,t0+i*.45);g.gain.linearRampToValueAtTime(.35,t0+i*.45+.02);g.gain.setValueAtTime(.35,t0+i*.45+.38);g.gain.linearRampToValueAtTime(0,t0+i*.45+.4);
+      o.connect(g).connect(ac.destination);o.start(t0+i*.45);o.stop(t0+i*.45+.42)}
+  }catch(e){}};
+/* Rückzugsalarm: Martinshorn-ähnlicher Wechselton, deutlich anders als die Kontroll-Erinnerung */
+const siren=()=>{
+  if(S.settings.vib&&navigator.vibrate)try{navigator.vibrate([900,200,900,200,900])}catch(e){}
+  if(!S.settings.snd||!ac)return;
+  try{if(ac.state==='suspended')ac.resume();const t0=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';
+    for(let i=0;i<6;i++)o.frequency.setValueAtTime(i%2?440:660,t0+i*.5);
+    g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.3,t0+.03);g.gain.setValueAtTime(.3,t0+2.9);g.gain.linearRampToValueAtTime(0,t0+3);
+    o.connect(g).connect(ac.destination);o.start(t0);o.stop(t0+3.05)}catch(e){}};
+document.addEventListener('pointerdown',()=>{if(!ac||ac.state!=='running')unlock()},{capture:true});
+$('#bUnlock').onclick=unlock;
+
+/* ---------- Wake Lock ---------- */
+let wl=null;
+const wake=async()=>{try{if('wakeLock' in navigator&&!wl&&S.trupps.some(t=>t.startedAt&&!t.endedAt)){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
+
+/* ---------- Helfer ---------- */
+const lastP=(t,i)=>{for(let k=t.log.length-1;k>=0;k--){const v=t.log[k].p&&t.log[k].p[i];if(v!=null&&v!=='')return +v}return null};
+const minP=t=>{const v=t.members.map((m,i)=>lastP(t,i)??m.start);return Math.min(...v)};
+const retP=t=>{const z=t.log.find(e=>e.type==='Ziel');if(!z)return null;
+  const used=Math.max(...t.members.map((m,i)=>m.start-(z.p[i]??m.start)));return used>0?used*2:null};
+/* Zeitpunkt, an dem der Rückzugsdruck voraussichtlich erreicht wird (aus dem bisherigen Verbrauch je Person) */
+const hasRet=t=>t.log.some(e=>e.type==='Rückzug');
+function retInfo(t){const rp=retP(t);if(!rp)return null;let at=null;
+  t.members.forEach((m,i)=>{for(let k=t.log.length-1;k>=0;k--){const e=t.log[k],p=e.p&&e.p[i];if(p==null||p===''||e.type==='Einsatzbeginn')continue;
+    let a;if(p<=rp)a=e.t;else{const el=e.t-t.startedAt,used=m.start-p;if(!(used>0&&el>0))break;a=e.t+(p-rp)/(used/el)}
+    if(at==null||a<at)at=a;break}});
+  return {rp,at}}
+const noteOf=e=>[e.corr?'korrigiert, ursprünglich '+e.corr[0].old.map(v=>v??'–').join(' / ')+' bar':'',e.note,e.ret?'Rückzugsdruck '+e.ret+' bar':''].filter(Boolean).join(' · ');
+const roleName=(m,i)=>m.role==='TF'?'Truppführer':(i===1?'Truppmann 1':'Truppmann 2');
+const planMs=()=>S.settings.ez*60000;
+/* Berechnete Gesamteinsatzzeit (ms ab Beginn) aus dem Verbrauch des Truppmitglieds mit dem höchsten Verbrauch */
+function est(t){let best=null;
+  t.members.forEach((m,i)=>{for(let k=t.log.length-1;k>0;k--){const e=t.log[k],p=e.p&&e.p[i];if(p==null||p==='')continue;
+    const el=e.t-t.startedAt,used=m.start-p;if(used>0&&el>0){const tot=el+p/(used/el);if(best==null||tot<best)best=tot}break}});
+  return best}
+const effMs=t=>Math.min(planMs(),est(t)??Infinity);
+/* nächste Kontrolle: nach einem weiteren Drittel der (ggf. verkürzten) Einsatzzeit, spätestens bei berechnetem Ende */
+function sched(t,base){const T=effMs(t),rest=t.startedAt+T-base;t.nextAt=base+Math.max(60000,Math.min(T/3,rest))}
+
+/* ---------- Rendern ---------- */
+const opts=(arr,sel)=>arr.map(v=>`<option ${v==sel?'selected':''}>${v}</option>`).join('');
+function card(t,ti){
+  const run=t.startedAt&&!t.endedAt,done=!!t.endedAt,[col,light]=COLORS[t.color];
+  const rp=retP(t),mp=minP(t),ri=rp?retInfo(t):null;
+  const mem=t.members.map((m,i)=>{
+    const lp=lastP(t,i);const low=lp!=null&&(lp<=S.settings.low||(rp&&lp<=rp));
+    return `<div class="m">
+      <span class="r">${m.role==='TF'?'TF':'TM'+(i)}</span>
+      <input data-t="${ti}" data-m="${i}" data-k="name" value="${esc(m.name)}" placeholder="${roleName(m,i)}" aria-label="Name ${roleName(m,i)}">
+      <select data-t="${ti}" data-m="${i}" data-k="start" ${t.startedAt?'disabled':''} aria-label="Anfangsdruck ${roleName(m,i)}">${opts(PRESS,m.start)}${PRESS.includes(+m.start)?'':`<option selected>${esc(m.start)}</option>`}</select>
+      <span class="p ${low?'low':''}" title="Letzter Druck">${lp!=null?lp:'–'}</span>
+    </div>`}).join('');
+  const sinceStart=run?Date.now()-t.startedAt:done?t.endedAt-t.startedAt:0;
+  const next=run?(t.due?0:t.nextAt-Date.now()):0;
+  const e=run?est(t):null;
+  return `<section class="card ${t.due&&run?'due':''} ${t.retDue&&run?'retdue':''} ${t.retDue&&run&&!t.retAck?'retnew':''}" id="c${t.id}">
+    <div class="top ${light?'lightc':''}" style="--c:${col}">
+      <input data-t="${ti}" data-k="name" value="${esc(t.name)}" aria-label="Funkrufname" placeholder="Funkrufname">
+      <button class="x" data-a="color" data-t="${ti}" aria-label="Farbe wechseln">●</button>
+      ${t.startedAt?'':`<button class="x" data-a="del" data-t="${ti}" aria-label="Trupp entfernen">✕</button>`}
+    </div>
+    <div class="time"><span class="big" data-clock="${ti}">${dur(sinceStart)}</span>
+      <span class="next">${run?`nächste Kontrolle<b data-next="${ti}">${dur(next)}</b>`:done?`beendet<b>${hm(t.endedAt)}</b>`:`1. Kontrolle nach<b>${dur(planMs()/3)}</b>`}</span></div>
+    <div class="ret-bar"><span><strong>RÜCKZUG ANTRETEN!</strong>${mp<=rp?`Rückzugsdruck ${rp} bar erreicht (zuletzt ${mp} bar)`:`Rückzugsdruck ${rp} bar laut Verbrauch erreicht – Trupp anfunken, Druck abfragen`}</span><span class="acts">${t.retAck?'':`<button data-a="retack" data-t="${ti}">Quittieren</button>`}<button data-a="Rückzug" data-t="${ti}">Rückzug erfassen</button></span></div>
+    <div class="due-bar"><span>Druckkontrolle fällig!</span><span class="acts"><button data-a="ack" data-t="${ti}">Quittieren</button><button data-a="Kontrolle" data-t="${ti}">Druck erfassen</button></span></div>
+    <div class="body">
+      <div class="hint">Name · Anfangsdruck (bar) · zuletzt</div>
+      ${mem}
+      ${t.members.length<3&&!t.startedAt?`<button data-a="addm" data-t="${ti}">+ 2. Truppmann</button>`:''}
+      ${t.members.length===3&&!t.startedAt?`<button data-a="remm" data-t="${ti}">2. Truppmann entfernen</button>`:''}
+      <label class="f">Auftrag<textarea data-t="${ti}" data-k="auftrag" placeholder="z. B. Menschenrettung 1. OG">${esc(t.auftrag)}</textarea></label>
+      ${e!=null&&e<planMs()?`<div class="ret">Hoher Verbrauch: berechnete Einsatzzeit ca. <b>${Math.floor(e/60000)} min</b> statt ${S.settings.ez} min, Restzeit ca. <b>${Math.max(0,Math.floor((t.startedAt+e-Date.now())/60000))} min</b>. Kontrollen nach je 1/3 der berechneten Zeit.</div>`:''}
+      ${rp?`<div class="ret">Rückzugsdruck: <b>${rp} bar</b> (doppelter Verbrauch bis Einsatzziel). Niedrigster Druck zuletzt: <b>${mp} bar</b>.${ri&&run&&!hasRet(t)&&!t.retDue?`<br>Rückzug voraussichtlich um <b>${hm(ri.at)}</b> (in <b data-ret="${ti}">${dur(ri.at-Date.now())}</b>)`:''}${hasRet(t)?'<br>Rückzug angetreten.':''}</div>`:''}
+      <div class="acts">
+        ${!t.startedAt?`<button class="go" data-a="start" data-t="${ti}">Einsatz beginnen</button>`:''}
+        ${run?`<button data-a="Kontrolle" data-t="${ti}">Druck erfassen</button>
+          <button data-a="Ziel" data-t="${ti}">Einsatzziel</button>
+          <button data-a="Rückzug" data-t="${ti}">Rückzug</button>
+          <button class="red" data-a="Ende" data-t="${ti}">Einsatzende</button>`:''}
+        <button data-a="note" data-t="${ti}">Meldung</button>
+        ${done?`<button data-a="reset" data-t="${ti}">Trupp zurücksetzen</button>`:''}
+      </div>
+    </div>
+    ${t.log.length?`<ol class="log">${t.log.map((e,k)=>`<li><time>${hm(e.t)}</time><span>${esc(e.rel)}</span><span><b>${esc(LBL[e.type]||e.type)}</b>${e.p?' · '+e.p.map(v=>v==null||v===''?'–':esc(v)).join(' / ')+' bar':''}${noteOf(e)?' · '+esc(noteOf(e)):''}</span>${e.p&&t.startedAt?`<button class="ed" data-a="corr" data-t="${ti}" data-k="${k}" aria-label="Druck korrigieren">✎</button>`:'<span></span>'}</li>`).join('')}</ol>`:''}
+  </section>`}
+function render(){
+  const used=S.trupps.filter(t=>t.startedAt),fin=used.length&&used.every(t=>t.endedAt);
+  $('#board').innerHTML=(fin?`<div class="fin"><b>Alle Trupps sind draußen.</b> Einsatz abgeschlossen.<button data-pdf class="red">Protokoll als PDF herunterladen</button></div>`:'')+S.trupps.map(card).join('')+`<button class="add" data-a="addt">+ Trupp hinzufügen</button>`;
+  $('#ort').value=S.ort;$('#datum').value=S.datum;$('#ueb').value=S.ueb;
+}
+
+/* ---------- Ticker ---------- */
+function tick(){
+  const now=Date.now();$('#clock').textContent=hms(now);
+  let changed=false;
+  S.trupps.forEach((t,ti)=>{
+    if(!t.startedAt)return;
+    const el=(t.endedAt||now)-t.startedAt;
+    const c=document.querySelector(`[data-clock="${ti}"]`);if(c)c.textContent=dur(el);
+    if(t.endedAt)return;
+    if(!t.nextAt)t.nextAt=t.startedAt+planMs()/3;
+    const n=document.querySelector(`[data-next="${ti}"]`);if(n)n.textContent=dur(t.due?0:t.nextAt-now);
+    if(!t.due&&now>=t.nextAt){t.due=true;t.lastBeep=now;beep();changed=true}
+    else if(t.due&&S.settings.rep>0&&now-t.lastBeep>=S.settings.rep*1000){t.lastBeep=now;beep()}
+    if(!hasRet(t)){const ri=retInfo(t);
+      if(ri){const r=document.querySelector(`[data-ret="${ti}"]`);if(r)r.textContent=dur(ri.at-now);
+        if(!t.retDue&&now>=ri.at){t.retDue=true;t.retAck=false;t.retBeep=now;siren();changed=true}
+        else if(t.retDue&&!t.retAck&&now-t.retBeep>=Math.max(10,S.settings.rep||15)*1000){t.retBeep=now;siren()}}}
+  });
+  if(changed){save();render()}
+}
+setInterval(tick,500);
+
+/* ---------- Dialoge ---------- */
+let confirmCb=null;
+const ask=(title,msg,yes,cb)=>{$('#cT').textContent=title;$('#cM').textContent=msg;$('#cY').textContent=yes;confirmCb=cb;$('#dC').showModal()};
+$('#dC').addEventListener('close',()=>{if($('#dC').returnValue==='yes'&&confirmCb)confirmCb();confirmCb=null});
+
+/* Notizen: Zeit wird beim Öffnen festgehalten */
+let nCtx=null;
+const QUICK=['Funkkontakt ok','Kein Funkkontakt','Person gefunden','Brandherd gefunden','Lage unverändert','Nachforderung'];
+$('#nQuick').innerHTML=QUICK.map(q=>`<button type="button">${q}</button>`).join('');
+$('#nQuick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=$('#nTxt');a.value=(a.value?a.value.trim()+'; ':'')+b.textContent;a.focus()});
+function noteDlg(ti){const t=S.trupps[ti],now=Date.now();nCtx={ti,t:now};
+  $('#nT').textContent='Meldung – '+(t.name||'Trupp');
+  $('#nTime').textContent='Zeit: '+hm(now)+(t.startedAt?' · Einsatzzeit '+dur(now-t.startedAt):'');
+  $('#nTxt').value='';$('#dN').showModal();setTimeout(()=>$('#nTxt').focus(),50)}
+$('#dN').addEventListener('close',()=>{
+  const v=$('#nTxt').value.trim();if($('#dN').returnValue!=='ok'||!nCtx||!v){nCtx=null;return}
+  const t=S.trupps[nCtx.ti];t.log.push({t:nCtx.t,rel:t.startedAt?dur(nCtx.t-t.startedAt):'vorher',type:'Notiz',p:null,note:v});
+  t.log.sort((a,b)=>a.t-b.t);nCtx=null;save();render()});
+
+let pCtx=null;
+const LBL={Ziel:'Einsatzziel',Ende:'Einsatzende',Notiz:'Meldung'};
+const TITLES={Kontrolle:'Druckkontrolle',Ziel:'Einsatzziel erreicht',Rückzug:'Rückzug angetreten',Ende:'Einsatzende (Trupp draußen)'};
+/* Grenzen für Eintrag k (k = log.length bei neuem Eintrag): Druck darf nie steigen */
+function bounds(t,k,i){let hi=null,lo=null;
+  for(let j=k-1;j>=0;j--){const v=t.log[j].p&&t.log[j].p[i];if(v!=null&&v!==''){hi=+v;break}}
+  if(hi==null&&k>=t.log.length)hi=+t.members[i].start;
+  for(let j=k+1;j<t.log.length;j++){const v=t.log[j].p&&t.log[j].p[i];if(v!=null&&v!==''){lo=+v;break}}
+  return {hi,lo}}
+function pressDlg(ti,type,k){
+  const t=S.trupps[ti],corr=k!=null,e=corr?t.log[k]:null,kk=corr?k:t.log.length;pCtx={ti,type,k};
+  $('#pErr').style.display='none';
+  $('#pT').textContent=corr?`Druck korrigieren – ${LBL[e.type]||e.type} ${hm(e.t)}`:TITLES[type]+' – '+(t.name||'Trupp');
+  $('#pIn').innerHTML=t.members.map((m,i)=>{const b=bounds(t,kk,i);
+    const hint=corr?`erlaubt ${b.lo??0}–${b.hi??350} bar`:`zuletzt ${b.hi} bar`;
+    const val=corr&&e.p[i]!=null?e.p[i]:'';
+    return `<div class="row"><label for="pv${i}">${esc(m.name||roleName(m,i))}<br><span class="hint">${hint}</span></label>
+      <input id="pv${i}" type="number" inputmode="numeric" min="0" max="350" step="5" placeholder="bar" value="${val}" ${type==='Ende'||(corr&&e.p[i]==null)?'':'required'}></div>`}).join('')
+    +`<label class="f">${corr?'Grund der Korrektur':'Bemerkung'}<input id="pNote" type="text" autocomplete="off"></label>`
+    +(type==='Ende'?'<span class="hint">Enddruck optional.</span>':'');
+  $('#pOk').className=type==='Ende'&&!corr?'red':'dark';$('#pOk').textContent=corr?'Korrektur speichern':'Speichern';
+  $('#dP').showModal();setTimeout(()=>{const f=$('#pv0');if(f)f.focus()},50);
+}
+/* Prüfen vor dem Speichern: Druck darf nicht höher sein als der vorherige */
+$('#pOk').addEventListener('click',ev=>{
+  if(!pCtx)return;const t=S.trupps[pCtx.ti],corr=pCtx.k!=null,kk=corr?pCtx.k:t.log.length,err=[];
+  t.members.forEach((m,i)=>{const raw=$('#pv'+i).value;if(raw==='')return;const v=+raw,n=m.name||roleName(m,i),b=bounds(t,kk,i);
+    if(!(v>=0&&v<=350))err.push(`${n}: ${raw} bar ist kein gültiger Druck.`);
+    else if(b.hi!=null&&v>b.hi)err.push(corr?`${n}: ${v} bar ist höher als der vorherige Wert (${b.hi} bar).`
+      :`${n}: ${v} bar ist höher als der letzte Druck (${b.hi} bar). Der Druck kann nicht steigen.`);
+    else if(b.lo!=null&&v<b.lo)err.push(`${n}: ${v} bar ist niedriger als ein späterer Wert (${b.lo} bar).`)});
+  if(corr&&!t.members.some((m,i)=>{const r=$('#pv'+i).value;return (r===''?null:+r)!==t.log[pCtx.k].p[i]}))err.push('Kein Wert geändert.');
+  if(err.length){ev.preventDefault();$('#pErr').innerHTML=err.map(esc).join('<br>')+(corr?'':'<br><span style="font-weight:400">War der letzte Wert falsch? Im Protokoll unten beim Eintrag auf ✎ tippen und korrigieren.</span>');$('#pErr').style.display='block'}
+});
+function applyCorr(t,k,p,why,now){const e=t.log[k],ch=[];
+  t.members.forEach((m,i)=>{if(p[i]!==e.p[i]){ch.push(`${m.role==='TF'?'TF':'TM'+i} ${e.p[i]??'–'} → ${p[i]??'–'} bar`);
+    if(e.type==='Einsatzbeginn'&&p[i]!=null)m.start=p[i]}});
+  if(!ch.length)return;
+  e.corr=(e.corr||[]).concat({t:now,old:e.p.slice(),why});e.p=p;
+  t.log.push({t:now,rel:dur(now-t.startedAt),type:'Korrektur',p:null,note:`${LBL[e.type]||e.type} ${hm(e.t)}: ${ch.join(', ')}${why?' – Grund: '+why:''}`});
+  const z=t.log.find(x=>x.type==='Ziel');if(z){const r=retP(t);if(r)z.ret=r;else delete z.ret}
+  if(t.retDue&&!hasRet(t)){const ri=retInfo(t);if(!ri||ri.at>now){t.retDue=false;t.retAck=false}}
+}
+$('#dP').addEventListener('close',()=>{
+  if($('#dP').returnValue!=='ok'||!pCtx)return;
+  const t=S.trupps[pCtx.ti],now=Date.now();
+  const p=t.members.map((m,i)=>{const v=$('#pv'+i).value;return v===''?null:+v});
+  if(pCtx.k!=null){applyCorr(t,pCtx.k,p,$('#pNote').value.trim(),now);pCtx=null;save();render();return}
+  const ent={t:now,rel:dur(now-t.startedAt),type:pCtx.type,p,note:$('#pNote').value.trim()};t.log.push(ent);
+  if(pCtx.type==='Ziel'&&t.log.filter(e=>e.type==='Ziel').length===1){const r=retP(t);if(r)ent.ret=r}
+  if(pCtx.type==='Rückzug'||pCtx.type==='Ende'){t.retDue=false;t.retAck=true}
+  if(pCtx.type!=='Ende'&&(pCtx.type==='Kontrolle'||t.due||p.some(v=>v!=null))){t.due=false;sched(t,now)}
+  if(pCtx.type==='Ende'){t.endedAt=now;t.due=false}
+  pCtx=null;save();render();
+});
+
+/* ---------- Ereignisse ---------- */
+$('#board').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const a=b.dataset.a,ti=+b.dataset.t,t=S.trupps[ti];
+  if(a==='addt'){S.trupps.push(newTrupp(S.trupps.length))}
+  else if(a==='del'){return ask('Trupp entfernen?',`„${t.name}“ wird entfernt.`,'Entfernen',()=>{S.trupps.splice(ti,1);save();render()})}
+  else if(a==='color'){t.color=(t.color+1)%COLORS.length}
+  else if(a==='addm'){t.members.push({role:'TM',name:'',start:S.settings.def})}
+  else if(a==='remm'){t.members.pop()}
+  else if(a==='start'){unlock();const now=Date.now();t.startedAt=now;t.nextAt=now+planMs()/3;t.due=false;t.retDue=false;t.retAck=false;
+    t.log=[...t.log.filter(e=>e.type==='Notiz'),{t:now,rel:'00:00',type:'Einsatzbeginn',p:t.members.map(m=>+m.start),note:''}];
+    if(!S.datum)S.datum=today();wake()}
+  else if(a==='note'){return noteDlg(ti)}
+  else if(a==='corr'){return pressDlg(ti,'Korrektur',+b.dataset.k)}
+  else if(a==='retack'){t.retAck=true}
+  else if(a==='ack'){t.due=false;sched(t,Date.now())}
+  else if(a==='reset'){return ask('Trupp zurücksetzen?','Zeit und Protokoll dieses Trupps werden gelöscht. Vorher ggf. Protokoll kopieren.','Zurücksetzen',()=>{t.startedAt=t.endedAt=null;t.log=[];t.nextAt=null;t.due=false;t.retDue=false;t.retAck=false;save();render()})}
+  else if(a==='Ende'){return ask('Einsatzende?',`Ist „${t.name}“ vollständig draußen?`,'Ja, Ende',()=>pressDlg(ti,'Ende'))}
+  else if(TITLES[a]){return pressDlg(ti,a)}
+  save();render();
+});
+$('#board').addEventListener('input',e=>{
+  const el=e.target,ti=el.dataset.t;if(ti==null)return;const t=S.trupps[+ti];
+  if(el.dataset.m!=null)t.members[+el.dataset.m][el.dataset.k]=el.dataset.k==='start'?+el.value:el.value;
+  else t[el.dataset.k]=el.value;
+  save();
+});
+['ort','datum','ueb'].forEach(k=>$('#'+k).addEventListener('input',e=>{S[k]=e.target.value;save()}));
+
+$('#bNew').onclick=()=>ask('Neuer Einsatz?','Alle Trupps, Zeiten und Protokolle werden gelöscht. Vorher ggf. Protokoll kopieren.','Alles löschen',()=>{S=fresh();S.trupps=[0,1,2].map(newTrupp);save();render()});
+
+/* Einstellungen */
+$('#sEz').innerHTML=[15,20,25,30,35,40,45,50,55,60].map(v=>`<option value="${v}">${v}</option>`).join('');
+$('#sDef').innerHTML=opts(PRESS,300);
+$('#sLow').innerHTML=[50,60,70,80,90,100,110,120,130,140,150].map(v=>`<option>${v}</option>`).join('');
+$('#bSet').onclick=()=>{const s=S.settings;$('#sEz').value=s.ez;$('#sRep').value=s.rep;$('#sDef').value=s.def;$('#sLow').value=s.low;$('#sSnd').checked=s.snd;$('#sVib').checked=s.vib;$('#dS').showModal()};
+$('#dS').addEventListener('change',()=>{const s=S.settings;s.ez=+$('#sEz').value;s.rep=+$('#sRep').value;s.def=+$('#sDef').value;s.low=+$('#sLow').value;s.snd=$('#sSnd').checked;s.vib=$('#sVib').checked;
+  S.trupps.forEach(t=>{if(t.startedAt&&!t.endedAt&&!t.due)sched(t,t.log[t.log.length-1].t);if(!t.startedAt)t.members.forEach(m=>m.start=s.def)});save()});
+$('#dS').addEventListener('close',render);
+$('#sTest').onclick=()=>{unlock();beep()};
+$('#sTest2').onclick=()=>{unlock();siren()};
+
+/* Protokoll */
+function protocol(){
+  const L=[`ATEMSCHUTZÜBERWACHUNG`,`Einsatzort: ${S.ort||'–'}`,`Datum: ${S.datum||'–'}`,`Atemschutzüberwacher / Protokollführer: ${S.ueb||'–'}`,`Geplante Einsatzzeit: ${S.settings.ez} min (Kontrolle nach je 1/3)`,''];
+  S.trupps.forEach(t=>{
+    L.push(`== ${t.name||'Trupp'} ==`);
+    t.members.forEach((m,i)=>L.push(`${roleName(m,i)}: ${m.name||'–'} (Anfangsdruck ${m.start} bar)`));
+    if(t.auftrag)L.push(`Auftrag: ${t.auftrag}`);
+    if(t.startedAt)L.push(`Einsatzzeit: ${dur((t.endedAt||Date.now())-t.startedAt)}${t.endedAt?'':' (läuft)'}`);
+    t.log.forEach(e=>L.push(`${hm(e.t)} ${e.rel==='vorher'?'(vor Beginn) ':'(+'+e.rel+') '}${LBL[e.type]||e.type}${e.p?': '+e.p.map(v=>v??'–').join(' / ')+' bar':''}${noteOf(e)?' – '+noteOf(e):''}`));
+    L.push('');
+  });
+  return L.join('\n');
+}
+$('#bProt').onclick=()=>{$('#rTxt').textContent=protocol();$('#dR').showModal()};
+$('#rCopy').onclick=async()=>{try{await navigator.clipboard.writeText(protocol());$('#rCopy').textContent='Kopiert ✓'}catch(e){const r=document.createRange();r.selectNodeContents($('#rTxt'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('#rCopy').textContent='Markiert – bitte kopieren'}setTimeout(()=>$('#rCopy').textContent='Kopieren',2500)};
+
+/* ---------- PDF (eigener Generator, offline) ---------- */
+const HW=(()=>{const w={};const s=" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+  const v=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+  [...s].forEach((c,i)=>w[c]=v[i]);Object.assign(w,{'→':890,'ä':556,'ö':556,'ü':556,'Ä':667,'Ö':778,'Ü':722,'ß':611,'–':556,'„':333,'“':333,'·':278});return w})();
+const tw=(s,sz,b)=>[...s].reduce((a,c)=>a+(HW[c]??556),0)*sz/1000*(b?1.06:1);
+const WIN={'–':0x96,'—':0x97,'„':0x84,'“':0x93,'”':0x94,'‘':0x91,'’':0x92,'€':0x80,'…':0x85,'•':0x95};
+const enc=s=>[...String(s).replace(/→/g,'->').replace(/✎/g,'')].map(c=>{const k=c.charCodeAt(0);const b=WIN[c]??(k<256?k:63);const ch=String.fromCharCode(b);return ch==='('||ch===')'||ch==='\\'?'\\'+ch:ch}).join('');
+function wrap(s,sz,w,b){const out=[];String(s??'').split('\n').forEach(par=>{let line='';par.split(' ').forEach(word=>{
+  const t=line?line+' '+word:word;if(tw(t,sz,b)<=w||!line){line=t;while(tw(line,sz,b)>w&&line.length>1){let k=line.length;while(k>1&&tw(line.slice(0,k),sz,b)>w)k--;out.push(line.slice(0,k));line=line.slice(k)}}else{out.push(line);line=word}});out.push(line)});return out}
+function buildPdf(){
+  const W=595,H=842,M=40,CW=W-2*M;const pages=[];let ops,y;
+  const T=(x,yy,s,sz=10,b=false)=>ops.push(`BT /${b?'F2':'F1'} ${sz} Tf ${x.toFixed(1)} ${(H-yy).toFixed(1)} Td (${enc(s)}) Tj ET`);
+  const box=(x,yy,w,h,fill)=>ops.push(fill?`${fill} rg ${x.toFixed(1)} ${(H-yy-h).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)} re f 0 g`:`${x.toFixed(1)} ${(H-yy-h).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)} re S`);
+  const page=()=>{ops=['0.6 w 0 G 0 g'];pages.push(ops);y=M};
+  const need=h=>{if(y+h>H-M-20)page()};
+  function table(cols,rows,head){const sz=9,lh=11,pad=4;
+    const drawRow=(r,b,fill)=>{const L=r.map((c,i)=>wrap(c,sz,cols[i]-2*pad,b));const h=Math.max(...L.map(l=>l.length))*lh+2*pad-2;
+      need(h);let x=M;L.forEach((l,i)=>{if(fill)box(x,y,cols[i],h,fill);box(x,y,cols[i],h);l.forEach((t,k)=>T(x+pad,y+pad+8+k*lh,t,sz,b));x+=cols[i]});y+=h};
+    drawRow(head,true,'0.86 0.86 0.86');rows.forEach(r=>{if(y+30>H-M-20){page();drawRow(head,true,'0.86 0.86 0.86')}drawRow(r,false)})}
+  page();
+  box(0,0,W,70,'1 0.83 0');T(M,32,'Atemschutzüberwachung',22,true);T(M,52,'Protokoll nach FwDV 7',10);
+  y=90;
+  [['Einsatzort',S.ort||'–'],['Einsatzdatum',S.datum?S.datum.split('-').reverse().join('.'):'–'],['Überwacher / Protokoll',S.ueb||'–'],['Geplante Einsatzzeit',S.settings.ez+' min (Kontrolle nach je 1/3)']]
+    .forEach(([k,v])=>{T(M,y,k+':',10,true);T(M+130,y,v,10);y+=15});
+  y+=8;
+  S.trupps.filter(t=>t.startedAt||t.members.some(m=>m.name)).forEach(t=>{
+    need(120);box(M,y,CW,20,'0.1 0.1 0.1');ops.push('1 g');T(M+6,y+14,t.name||'Trupp',12,true);
+    const zeit=t.startedAt?`${hm(t.startedAt)} – ${t.endedAt?hm(t.endedAt):'läuft'}  ·  Dauer ${dur((t.endedAt||Date.now())-t.startedAt)}`:'nicht eingesetzt';
+    T(M+CW-6-tw(zeit,10),y+14,zeit,10);ops.push('0 g');y+=28;
+    table([150,CW-150-170,85,85],t.members.map((m,i)=>{const lp=lastP(t,i);return[roleName(m,i),m.name||'',m.start+' bar',lp!=null&&t.endedAt?lp+' bar':'']}),['Funktion','Name','Anfangsdruck','Enddruck']);
+    y+=4;
+    if(t.auftrag){const l=wrap('Auftrag: '+t.auftrag,10,CW);need(l.length*13);l.forEach(s=>{T(M,y+10,s,10);y+=13})}
+    const rp=retP(t);if(rp){need(14);T(M,y+10,'Rückzugsdruck (doppelter Verbrauch bis Einsatzziel): '+rp+' bar',10,true);y+=14}
+    y+=4;
+    if(t.log.length){const n=t.members.length;const pc=Array(n).fill(48);
+      const rest=CW-50-52-95-48*n;
+      table([50,52,95,...pc,rest],t.log.map(e=>[hm(e.t),e.rel,LBL[e.type]||e.type,...t.members.map((m,i)=>e.p&&e.p[i]!=null?String(e.p[i]):''),noteOf(e)]),
+        ['Uhrzeit','Zeit','Ereignis',...t.members.map((m,i)=>m.role==='TF'?'TF bar':'TM'+i+' bar'),'Bemerkung'])}
+    y+=18});
+  need(70);y+=30;const sw=(CW-40)/2;
+  [['Atemschutzüberwacher / Protokollführer',S.ueb],['Einsatzleiter','']].forEach(([k,v],i)=>{const x=M+i*(sw+40);
+    ops.push(`${x.toFixed(1)} ${H-y} m ${(x+sw).toFixed(1)} ${H-y} l S`);T(x,y+12,'Unterschrift '+k,8);if(v)T(x,y+24,v,9,true)});y+=24;
+  const stamp='Erstellt '+new Date().toLocaleString('de-DE');
+  pages.forEach((p,i)=>{p.push(`BT /F1 8 Tf ${M} 24 Td (${enc(stamp)}) Tj ET`);const s=`Seite ${i+1} von ${pages.length}`;p.push(`BT /F1 8 Tf ${(W-M-tw(s,8)).toFixed(1)} 24 Td (${enc(s)}) Tj ET`)});
+  const objs=[];const add=s=>{objs.push(s);return objs.length};
+  add('<< /Type /Catalog /Pages 2 0 R >>');add('');
+  add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  const kids=pages.map(p=>{const c=p.join('\n');const ci=add(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);
+    return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${ci} 0 R >>`)});
+  objs[1]=`<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${kids.length} >>`;
+  let out='%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';const off=[];
+  objs.forEach((o,i)=>{off.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`});
+  const xr=out.length;out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')
+    +`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`;
+  const u=new Uint8Array(out.length);for(let i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;return u}
+let dl=null;try{if(window.claude&&claude.use)claude.use('downloads').then(d=>dl=d).catch(()=>{})}catch(e){}
+async function savePdf(btn){
+  const name=('Atemschutz_'+(S.datum||today())+(S.ort?'_'+S.ort:'')).replace(/[^\wäöüÄÖÜß.-]+/g,'_')+'.pdf';
+  const data=buildPdf();const old=btn.textContent;
+  try{
+    if(dl){await dl.save({filename:name,data});btn.textContent='PDF gespeichert ✓'}
+    else{const url=URL.createObjectURL(new Blob([data],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);btn.textContent='PDF erstellt ✓'}
+  }catch(e){btn.textContent=e&&e.code==='declined'?'Abgebrochen':'PDF nicht möglich'}
+  setTimeout(()=>btn.textContent=old,2500)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pdf]');if(b)savePdf(b)});
+
+render();tick();wake();
+try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
